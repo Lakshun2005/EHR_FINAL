@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Workflow, Play, Pause, Trash2 } from "lucide-react";
+import { Workflow } from "lucide-react";
 
 export default function WorkflowsPage() {
   return (
