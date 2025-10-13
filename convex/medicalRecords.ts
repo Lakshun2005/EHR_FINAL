@@ -7,25 +7,35 @@ export const getMedicalHistory = query({
   args: {
     patient_id: v.id("patients"),
     record_type: v.optional(v.string()),
+    paginationOpts: v.optional(v.object({
+      numItems: v.number(),
+      cursor: v.optional(v.string()),
+    })),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
 
-    let query = ctx.db
+    const query = ctx.db
       .query("medical_history")
       .withIndex("by_patient", (q) => q.eq("patient_id", args.patient_id));
 
-    const records = await query.collect();
+    if (args.record_type) {
+      query.filter((q) => q.eq(q.field("record_type"), args.record_type));
+    }
 
-    // Filter by record type if specified
-    const filteredRecords = args.record_type
-      ? records.filter(record => record.record_type === args.record_type)
-      : records;
+    const paginationOpts = args.paginationOpts ? {
+      numItems: args.paginationOpts.numItems,
+      cursor: args.paginationOpts.cursor || null
+    } : { numItems: 20, cursor: null };
 
-    // Enrich with provider information
-    const enrichedRecords = await Promise.all(
-      filteredRecords.map(async (record) => {
+    const history = await query
+      .order("desc")
+      .paginate(paginationOpts);
+
+    // Enrich with provider details
+    const enrichedHistory = await Promise.all(
+      history.page.map(async (record) => {
         const provider = await ctx.db.get(record.provider_id);
         return {
           ...record,
@@ -34,14 +44,64 @@ export const getMedicalHistory = query({
       })
     );
 
-    return enrichedRecords.sort((a, b) => 
-      new Date(b.date_recorded).getTime() - new Date(a.date_recorded).getTime()
-    );
+    return {
+      ...history,
+      page: enrichedHistory,
+    };
   },
 });
 
-// Add medical history record
-export const addMedicalHistory = mutation({
+// Get clinical notes for a patient
+export const getClinicalNotes = query({
+  args: {
+    patient_id: v.id("patients"),
+    note_type: v.optional(v.string()),
+    paginationOpts: v.optional(v.object({
+      numItems: v.number(),
+      cursor: v.optional(v.string()),
+    })),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
+
+    const query = ctx.db
+      .query("clinical_notes")
+      .withIndex("by_patient", (q) => q.eq("patient_id", args.patient_id));
+
+    if (args.note_type) {
+      query.filter((q) => q.eq(q.field("note_type"), args.note_type));
+    }
+
+    const paginationOpts = args.paginationOpts ? {
+      numItems: args.paginationOpts.numItems,
+      cursor: args.paginationOpts.cursor || null
+    } : { numItems: 20, cursor: null };
+
+    const notes = await query
+      .order("desc")
+      .paginate(paginationOpts);
+
+    // Enrich with provider details
+    const enrichedNotes = await Promise.all(
+      notes.page.map(async (note) => {
+        const provider = await ctx.db.get(note.provider_id);
+        return {
+          ...note,
+          provider_name: provider ? `${provider.first_name} ${provider.last_name}` : "Unknown",
+        };
+      })
+    );
+
+    return {
+      ...notes,
+      page: enrichedNotes,
+    };
+  },
+});
+
+// Create a medical history record
+export const createMedicalRecord = mutation({
   args: {
     patient_id: v.id("patients"),
     record_type: v.string(),
@@ -56,7 +116,6 @@ export const addMedicalHistory = mutation({
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
 
-    // Get current user profile
     const profile = await ctx.db
       .query("profiles")
       .withIndex("by_token_identifier", (q) => q.eq("tokenIdentifier", userId))
@@ -75,45 +134,7 @@ export const addMedicalHistory = mutation({
   },
 });
 
-// Get clinical notes for a patient
-export const getClinicalNotes = query({
-  args: {
-    patient_id: v.id("patients"),
-    note_type: v.optional(v.string()),
-  },
-  handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-
-    let query = ctx.db
-      .query("clinical_notes")
-      .withIndex("by_patient", (q) => q.eq("patient_id", args.patient_id));
-
-    const notes = await query.collect();
-
-    // Filter by note type if specified
-    const filteredNotes = args.note_type
-      ? notes.filter(note => note.note_type === args.note_type)
-      : notes;
-
-    // Enrich with provider information
-    const enrichedNotes = await Promise.all(
-      filteredNotes.map(async (note) => {
-        const provider = await ctx.db.get(note.provider_id);
-        return {
-          ...note,
-          provider_name: provider ? `${provider.first_name} ${provider.last_name}` : "Unknown",
-        };
-      })
-    );
-
-    return enrichedNotes.sort((a, b) => 
-      new Date(b.date_created).getTime() - new Date(a.date_created).getTime()
-    );
-  },
-});
-
-// Create clinical note
+// Create a clinical note
 export const createClinicalNote = mutation({
   args: {
     patient_id: v.id("patients"),
@@ -121,14 +142,14 @@ export const createClinicalNote = mutation({
     title: v.string(),
     content: v.string(),
     template_id: v.optional(v.id("note_templates")),
-    is_ai_generated: v.optional(v.boolean()),
+    is_ai_generated: v.boolean(),
     ai_confidence: v.optional(v.number()),
+    status: v.string(),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
 
-    // Get current user profile
     const profile = await ctx.db
       .query("profiles")
       .withIndex("by_token_identifier", (q) => q.eq("tokenIdentifier", userId))
@@ -141,8 +162,6 @@ export const createClinicalNote = mutation({
     return await ctx.db.insert("clinical_notes", {
       ...args,
       provider_id: profile._id,
-      is_ai_generated: args.is_ai_generated || false,
-      status: "draft",
       date_created: now,
       date_modified: now,
       created_at: now,
@@ -151,7 +170,63 @@ export const createClinicalNote = mutation({
   },
 });
 
-// Update clinical note
+// Get a single medical record
+export const getMedicalRecord = query({
+  args: { id: v.id("medical_history") },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
+    const record = await ctx.db.get(args.id);
+    if (!record) return null;
+    const provider = await ctx.db.get(record.provider_id);
+    return {
+      ...record,
+      provider_name: provider ? `${provider.first_name} ${provider.last_name}` : "Unknown",
+    };
+  },
+});
+
+// Get a single clinical note
+export const getClinicalNote = query({
+  args: { id: v.id("clinical_notes") },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
+    const note = await ctx.db.get(args.id);
+    if (!note) return null;
+    const provider = await ctx.db.get(note.provider_id);
+    return {
+      ...note,
+      provider_name: provider ? `${provider.first_name} ${provider.last_name}` : "Unknown",
+    };
+  },
+});
+
+// Update a medical record
+export const updateMedicalRecord = mutation({
+  args: {
+    id: v.id("medical_history"),
+    title: v.optional(v.string()),
+    description: v.optional(v.string()),
+    status: v.optional(v.string()),
+    severity: v.optional(v.string()),
+    category: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not authenticated");
+
+    const { id, ...updates } = args;
+    const now = new Date().toISOString();
+
+    return await ctx.db.patch(id, {
+      ...updates,
+      updated_at: now,
+    });
+  },
+});
+
+// Update a clinical note
 export const updateClinicalNote = mutation({
   args: {
     id: v.id("clinical_notes"),
@@ -174,56 +249,22 @@ export const updateClinicalNote = mutation({
   },
 });
 
-// Get note templates
-export const getNoteTemplates = query({
-  args: {
-    category: v.optional(v.string()),
-  },
+// Delete a medical record
+export const deleteMedicalRecord = mutation({
+  args: { id: v.id("medical_history") },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
-
-    let query = ctx.db.query("note_templates");
-
-    const templates = await query.collect();
-
-    // Filter by category if specified
-    const filteredTemplates = args.category
-      ? templates.filter(template => template.category === args.category)
-      : templates;
-
-    return filteredTemplates.filter(template => template.is_active);
+    return await ctx.db.delete(args.id);
   },
 });
 
-// Create note template
-export const createNoteTemplate = mutation({
-  args: {
-    name: v.string(),
-    description: v.optional(v.string()),
-    template_content: v.string(),
-    category: v.string(),
-  },
+// Delete a clinical note
+export const deleteClinicalNote = mutation({
+  args: { id: v.id("clinical_notes") },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
-
-    // Get current user profile
-    const profile = await ctx.db
-      .query("profiles")
-      .withIndex("by_token_identifier", (q) => q.eq("tokenIdentifier", userId))
-      .first();
-
-    if (!profile) throw new Error("User profile not found");
-
-    const now = new Date().toISOString();
-
-    return await ctx.db.insert("note_templates", {
-      ...args,
-      is_active: true,
-      created_by: profile._id,
-      created_at: now,
-      updated_at: now,
-    });
+    return await ctx.db.delete(args.id);
   },
 });

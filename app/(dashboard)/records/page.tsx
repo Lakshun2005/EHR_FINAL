@@ -3,12 +3,11 @@
 import { useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, FileText, History, Plus, Calendar, User } from "lucide-react";
+import { Search, FileText, History, User } from "lucide-react";
 import { Id } from "@/convex/_generated/dataModel";
 
 export default function MedicalRecordsPage() {

@@ -62,7 +62,6 @@ export function EditPatientDialog({ patientId, open, onOpenChange }: EditPatient
     formState: { errors },
     reset,
     setValue,
-    watch,
   } = useForm<PatientUpdateFormData>({
     resolver: zodResolver(patientUpdateSchema),
   });

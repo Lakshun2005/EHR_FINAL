@@ -39,6 +39,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Id } from "@/convex/_generated/dataModel";
 
 const appointmentSchema = z.object({
   patient_id: z.string().min(1, "Patient is required"),
@@ -63,7 +64,7 @@ export function ScheduleAppointmentDialog({ open, onOpenChange }: ScheduleAppoin
   const [isLoading, setIsLoading] = useState(false);
   const [patientOpen, setPatientOpen] = useState(false);
   const [providerOpen, setProviderOpen] = useState(false);
-  
+
   const patients = useQuery(api.patients.getPatients, { paginationOpts: { numItems: 100 } });
   const users = useQuery(api.users.getUsers, { paginationOpts: { numItems: 100 } });
   const createAppointment = useMutation(api.appointments.createAppointment);
@@ -89,8 +90,8 @@ export function ScheduleAppointmentDialog({ open, onOpenChange }: ScheduleAppoin
     setIsLoading(true);
     try {
       await createAppointment({
-        patient_id: data.patient_id as any,
-        provider_id: data.provider_id as any,
+        patient_id: data.patient_id as Id<"patients">,
+        provider_id: data.provider_id as Id<"profiles">,
         appointment_date: data.appointment_date,
         appointment_time: data.appointment_time,
         duration_minutes: data.duration_minutes,
@@ -99,7 +100,7 @@ export function ScheduleAppointmentDialog({ open, onOpenChange }: ScheduleAppoin
         notes: data.notes || undefined,
         room_number: data.room_number || undefined,
       });
-      
+
       toast.success("Appointment scheduled successfully");
       reset();
       onOpenChange(false);

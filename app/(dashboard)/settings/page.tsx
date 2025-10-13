@@ -20,7 +20,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import { User, Bell, Palette, Globe } from "lucide-react";
+import { User, Bell, Palette } from "lucide-react";
 
 const profileSchema = z.object({
   first_name: z.string().min(1, "First name is required"),
@@ -58,9 +58,7 @@ export default function SettingsPage() {
   });
 
   const {
-    register: registerSettings,
     handleSubmit: handleSettingsSubmit,
-    formState: { errors: settingsErrors },
     reset: resetSettings,
     setValue: setSettingsValue,
     watch: watchSettings,

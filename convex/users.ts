@@ -58,7 +58,7 @@ export const getUsers = query({
       throw new Error("Insufficient permissions");
     }
 
-    let query = ctx.db.query("profiles");
+    const query = ctx.db.query("profiles");
 
     const paginationOpts = args.paginationOpts ? {
       numItems: args.paginationOpts.numItems,

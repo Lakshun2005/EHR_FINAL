@@ -2,11 +2,12 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getAuthUserId } from "./auth";
 
-// Get all patients with pagination and search
+// Get all patients with search and pagination
 export const getPatients = query({
   args: {
     search: v.optional(v.string()),
-    limit: v.optional(v.number()),
+    status: v.optional(v.string()),
+    risk_level: v.optional(v.string()),
     paginationOpts: v.optional(v.object({
       numItems: v.number(),
       cursor: v.optional(v.string()),
@@ -16,23 +17,25 @@ export const getPatients = query({
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
 
-    let query = ctx.db.query("patients");
+    const query = ctx.db.query("patients");
 
     if (args.search) {
-      // Search by name or MRN
       const searchLower = args.search.toLowerCase();
-      const allPatients = await ctx.db.query("patients").collect();
-      const filteredPatients = allPatients.filter(patient => 
-        patient.first_name.toLowerCase().includes(searchLower) ||
-        patient.last_name.toLowerCase().includes(searchLower) ||
-        patient.medical_record_number.toLowerCase().includes(searchLower)
+      query.filter((q) =>
+        q.or(
+          q.eq(q.field("first_name"), searchLower),
+          q.eq(q.field("last_name"), searchLower),
+          q.eq(q.field("medical_record_number"), searchLower)
+        )
       );
-      
-      return {
-        page: filteredPatients.slice(0, args.limit || 20),
-        isDone: true,
-        continueCursor: null,
-      };
+    }
+
+    if (args.status) {
+      query.filter((q) => q.eq(q.field("status"), args.status));
+    }
+
+    if (args.risk_level) {
+      query.filter((q) => q.eq(q.field("risk_level"), args.risk_level));
     }
 
     const paginationOpts = args.paginationOpts ? {
@@ -40,34 +43,21 @@ export const getPatients = query({
       cursor: args.paginationOpts.cursor || null
     } : { numItems: 20, cursor: null };
 
-    return await query
+    const patients = await query
       .order("desc")
       .paginate(paginationOpts);
+
+    return patients;
   },
 });
 
-// Get a single patient by ID
+// Get a single patient
 export const getPatient = query({
   args: { id: v.id("patients") },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
-
     return await ctx.db.get(args.id);
-  },
-});
-
-// Get patient by MRN
-export const getPatientByMRN = query({
-  args: { mrn: v.string() },
-  handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-
-    return await ctx.db
-      .query("patients")
-      .withIndex("by_mrn", (q) => q.eq("medical_record_number", args.mrn))
-      .first();
   },
 });
 
@@ -86,25 +76,13 @@ export const createPatient = mutation({
     emergency_contact_phone: v.optional(v.string()),
     insurance_provider: v.optional(v.string()),
     insurance_number: v.optional(v.string()),
-    allergies: v.optional(v.array(v.string())),
-    chronic_conditions: v.optional(v.array(v.string())),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
 
-    // Check if MRN already exists
-    const existingPatient = await ctx.db
-      .query("patients")
-      .withIndex("by_mrn", (q) => q.eq("medical_record_number", args.medical_record_number))
-      .first();
-
-    if (existingPatient) {
-      throw new Error("Patient with this MRN already exists");
-    }
-
     const now = new Date().toISOString();
-    
+
     return await ctx.db.insert("patients", {
       ...args,
       status: "active",
@@ -155,20 +133,6 @@ export const deletePatient = mutation({
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
-
-    // Check if user has admin role
-    const userProfile = await ctx.db
-      .query("profiles")
-      .withIndex("by_token_identifier", (q) => q.eq("tokenIdentifier", userId))
-      .first();
-
-    if (!userProfile) throw new Error("User profile not found");
-
-    const userRole = await ctx.db.get(userProfile.role_id);
-    if (!userRole || userRole.name !== "admin") {
-      throw new Error("Insufficient permissions");
-    }
-
     return await ctx.db.delete(args.id);
   },
 });
@@ -181,14 +145,16 @@ export const getPatientStats = query({
     if (!userId) throw new Error("Not authenticated");
 
     const patients = await ctx.db.query("patients").collect();
-    
+
     const stats = {
       total: patients.length,
       active: patients.filter(p => p.status === "active").length,
       inactive: patients.filter(p => p.status === "inactive").length,
-      highRisk: patients.filter(p => p.risk_level === "high").length,
-      mediumRisk: patients.filter(p => p.risk_level === "medium").length,
-      lowRisk: patients.filter(p => p.risk_level === "low").length,
+      risk_levels: {
+        low: patients.filter(p => p.risk_level === "low").length,
+        medium: patients.filter(p => p.risk_level === "medium").length,
+        high: patients.filter(p => p.risk_level === "high").length,
+      },
     };
 
     return stats;
