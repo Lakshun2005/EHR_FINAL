@@ -164,13 +164,13 @@ export default function MedicalRecordsPage() {
 
               <TabsContent value="history" className="mt-6">
                 <div className="space-y-4">
-                  {!medicalHistory || medicalHistory.length === 0 ? (
+                  {!medicalHistory || medicalHistory.page.length === 0 ? (
                     <div className="text-center py-8">
                       <History className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                       <p className="text-gray-500">No medical history records found</p>
                     </div>
                   ) : (
-                    medicalHistory.map((record) => (
+                    medicalHistory.page.map((record) => (
                       <div key={record._id} className="border rounded-lg p-4">
                         <div className="flex items-start justify-between mb-2">
                           <div>
@@ -207,13 +207,13 @@ export default function MedicalRecordsPage() {
 
               <TabsContent value="notes" className="mt-6">
                 <div className="space-y-4">
-                  {!clinicalNotes || clinicalNotes.length === 0 ? (
+                  {!clinicalNotes || clinicalNotes.page.length === 0 ? (
                     <div className="text-center py-8">
                       <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                       <p className="text-gray-500">No clinical notes found</p>
                     </div>
                   ) : (
-                    clinicalNotes.map((note) => (
+                    clinicalNotes.page.map((note) => (
                       <div key={note._id} className="border rounded-lg p-4">
                         <div className="flex items-start justify-between mb-2">
                           <div>
