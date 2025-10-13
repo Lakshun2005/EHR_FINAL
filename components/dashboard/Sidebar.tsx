@@ -15,6 +15,7 @@ import {
   Workflow,
   BarChart3,
   Stethoscope,
+  Folder,
 } from "lucide-react";
 
 const navigation = [
@@ -22,6 +23,7 @@ const navigation = [
   { name: "Patients", href: "/patients", icon: Users },
   { name: "Appointments", href: "/appointments", icon: Calendar },
   { name: "Medical Records", href: "/records", icon: FileText },
+  { name: "Files", href: "/files", icon: Folder },
   { name: "Smart Documentation", href: "/documentation", icon: Stethoscope },
   { name: "AI Assistant", href: "/ai-assistant", icon: Brain },
   { name: "Communication", href: "/communication", icon: MessageSquare },

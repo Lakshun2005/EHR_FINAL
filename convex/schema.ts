@@ -265,4 +265,20 @@ export default defineSchema({
     completed_at: v.optional(v.string()),
   }).index("by_workflow", ["workflow_id"])
     .index("by_status", ["status"]),
+
+  // Files
+  files: defineTable({
+    patient_id: v.id("patients"),
+    uploaded_by: v.id("profiles"),
+    file_name: v.string(),
+    file_size: v.number(),
+    file_type: v.string(),
+    storage_id: v.string(),
+    document_type: v.string(), // lab_result, imaging, report, etc.
+    description: v.optional(v.string()),
+    upload_date: v.int64(),
+    created_at: v.int64(),
+  }).index("by_patient", ["patient_id"])
+    .index("by_uploader", ["uploaded_by"])
+    .index("by_document_type", ["document_type"]),
 });

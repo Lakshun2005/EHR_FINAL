@@ -58,7 +58,6 @@ export function AddPatientDialog({ open, onOpenChange }: AddPatientDialogProps) 
     formState: { errors },
     reset,
     setValue,
-    watch,
   } = useForm<PatientFormData>({
     resolver: zodResolver(patientSchema),
   });

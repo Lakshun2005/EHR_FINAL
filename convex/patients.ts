@@ -16,7 +16,7 @@ export const getPatients = query({
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
 
-    let query = ctx.db.query("patients");
+    const query = ctx.db.query("patients");
 
     if (args.search) {
       // Search by name or MRN

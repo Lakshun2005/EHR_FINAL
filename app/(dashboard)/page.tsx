@@ -5,12 +5,15 @@ import { api } from "@/convex/_generated/api";
 import { StatCard } from "@/components/analytics/StatCard";
 import { PatientVolumeChart } from "@/components/analytics/PatientVolumeChart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Calendar, FileText, Activity } from "lucide-react";
+import { Users, Calendar, Activity, Folder } from "lucide-react";
+import { FileDistributionChart } from "@/components/analytics/FileDistributionChart";
+import { RecentUploads } from "@/components/analytics/RecentUploads";
 
 export default function DashboardPage() {
   const patientStats = useQuery(api.patients.getPatientStats, {});
   const appointmentStats = useQuery(api.appointments.getAppointmentStats, {});
   const userStats = useQuery(api.users.getUserStats, {});
+  const fileStats = useQuery(api.files.getFileStats, {});
 
   const stats = [
     {
@@ -38,11 +41,11 @@ export default function DashboardPage() {
       changeType: "positive" as const,
     },
     {
-      title: "Medical Records",
-      value: 1247,
-      icon: FileText,
-      description: "Total records created",
-      change: "+8%",
+      title: "Total Files",
+      value: fileStats?.total || 0,
+      icon: Folder,
+      description: "Total files uploaded",
+      change: "+20%",
       changeType: "positive" as const,
     },
   ];
@@ -52,7 +55,7 @@ export default function DashboardPage() {
       <div>
         <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
         <p className="text-gray-600 mt-2">
-          Welcome to your EHR Dashboard. Here's an overview of your healthcare system.
+          Welcome to your EHR Dashboard. Here&apos;s an overview of your healthcare system.
         </p>
       </div>
 
@@ -72,8 +75,8 @@ export default function DashboardPage() {
       </div>
 
       {/* Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Patient Volume</CardTitle>
             <CardDescription>
@@ -87,70 +90,27 @@ export default function DashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Appointment Status</CardTitle>
+            <CardTitle>File Distribution</CardTitle>
             <CardDescription>
-              Current appointment distribution
+              Distribution of file types
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {appointmentStats && (
-                <>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600">Scheduled</span>
-                    <span className="font-medium">{appointmentStats.scheduled}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600">Completed</span>
-                    <span className="font-medium">{appointmentStats.completed}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600">Cancelled</span>
-                    <span className="font-medium">{appointmentStats.cancelled}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-gray-600">No Show</span>
-                    <span className="font-medium">{appointmentStats.noShow}</span>
-                  </div>
-                </>
-              )}
-            </div>
+            <FileDistributionChart />
           </CardContent>
         </Card>
       </div>
 
-      {/* Recent Activity */}
+      {/* Recent Uploads */}
       <Card>
         <CardHeader>
-          <CardTitle>Recent Activity</CardTitle>
+          <CardTitle>Recent Uploads</CardTitle>
           <CardDescription>
-            Latest updates in your healthcare system
+            Recently uploaded files in the system
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            <div className="flex items-center space-x-4">
-              <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-              <div className="flex-1">
-                <p className="text-sm font-medium">New patient registered</p>
-                <p className="text-xs text-gray-500">John Doe - 2 minutes ago</p>
-              </div>
-            </div>
-            <div className="flex items-center space-x-4">
-              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-              <div className="flex-1">
-                <p className="text-sm font-medium">Appointment completed</p>
-                <p className="text-xs text-gray-500">Jane Smith - 15 minutes ago</p>
-              </div>
-            </div>
-            <div className="flex items-center space-x-4">
-              <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-              <div className="flex-1">
-                <p className="text-sm font-medium">Lab results available</p>
-                <p className="text-xs text-gray-500">Mike Johnson - 1 hour ago</p>
-              </div>
-            </div>
-          </div>
+          <RecentUploads />
         </CardContent>
       </Card>
     </div>

@@ -89,7 +89,9 @@ export function ScheduleAppointmentDialog({ open, onOpenChange }: ScheduleAppoin
     setIsLoading(true);
     try {
       await createAppointment({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         patient_id: data.patient_id as any,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         provider_id: data.provider_id as any,
         appointment_date: data.appointment_date,
         appointment_time: data.appointment_time,

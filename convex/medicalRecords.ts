@@ -12,7 +12,7 @@ export const getMedicalHistory = query({
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
 
-    let query = ctx.db
+    const query = ctx.db
       .query("medical_history")
       .withIndex("by_patient", (q) => q.eq("patient_id", args.patient_id));
 
@@ -85,7 +85,7 @@ export const getClinicalNotes = query({
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
 
-    let query = ctx.db
+    const query = ctx.db
       .query("clinical_notes")
       .withIndex("by_patient", (q) => q.eq("patient_id", args.patient_id));
 
@@ -183,7 +183,7 @@ export const getNoteTemplates = query({
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new Error("Not authenticated");
 
-    let query = ctx.db.query("note_templates");
+    const query = ctx.db.query("note_templates");
 
     const templates = await query.collect();
 

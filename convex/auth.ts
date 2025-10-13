@@ -1,9 +1,7 @@
-import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
-import { getAuth } from "@clerk/nextjs/server";
-import { ConvexHttpClient } from "convex/browser";
-import { api } from "./_generated/api";
+import { ConvexError } from "convex/values";
+import { query } from "./_generated/server";
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const getAuthUserId = async (ctx: any): Promise<string> => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) {
